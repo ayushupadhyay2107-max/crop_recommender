@@ -35,7 +35,7 @@ images/                   Charts and screenshots
 
 ## Run Locally
 ```bash
-git clone https://github.com/ayushupadhyay2107-max/crop-recommender.git
+git clone https://github.com/ayushupadhyay2107-max/crop_recommender.git
 cd crop-recommender
 pip install -r requirements.txt
 python train_model.py
