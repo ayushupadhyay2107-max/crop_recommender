@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Crop Recommendation System</title>
+    <style>
+        :root {
+            --green: #2e7d32; --green-dark: #1b5e20; --green-light: #e8f5e9;
+            --text: #1f2933; --muted: #6b7785; --border: #dde3ea; --bg: #f4f7f5;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
+        header { background: linear-gradient(135deg, var(--green-dark), var(--green)); color: #fff; padding: 36px 20px; text-align: center; }
+        header h1 { margin: 0 0 8px; font-size: 28px; }
+        header p { margin: 0; opacity: .9; }
+        main { max-width: 760px; margin: -20px auto 40px; padding: 0 16px; }
+        .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+        .card h2 { margin: 0 0 14px; font-size: 18px; }
+        label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+        input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; }
+        input:focus { outline: 2px solid var(--green); border-color: transparent; }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .hint { font-size: 13px; color: var(--muted); margin: 14px 0 10px; }
+        button { margin-top: 18px; width: 100%; padding: 12px; background: var(--green); color: #fff; border: 0; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+        button:hover { background: var(--green-dark); }
+        .error { background: #fdecea; border: 1px solid #f5c2c0; color: #8a1c14; padding: 12px 16px; border-radius: 8px; margin-bottom: 18px; }
+        .result-crop { font-size: 32px; font-weight: 700; color: var(--green-dark); text-transform: capitalize; }
+        .result-sub { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+        .chip { background: var(--green-light); color: var(--green-dark); padding: 6px 12px; border-radius: 20px; font-size: 13px; }
+        .bar-row { margin: 10px 0; }
+        .bar-label { display: flex; justify-content: space-between; font-size: 14px; text-transform: capitalize; margin-bottom: 4px; }
+        .bar { background: #edf1ee; border-radius: 6px; height: 10px; overflow: hidden; }
+        .bar span { display: block; height: 100%; background: var(--green); }
+        .note { font-size: 13px; color: var(--muted); margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-weight: 600; font-size: 13px; }
+        td.crop { text-transform: capitalize; font-weight: 600; color: var(--green-dark); }
+        .table-wrap { overflow-x: auto; }
+        footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 30px; }
+        @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); } header h1 { font-size: 22px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Crop Recommendation System</h1>
+        <p>Enter a city to get crop suggestions based on live weather and soil data</p>
+    </header>
+
+    <main>
+        <div class="card">
+            <h2>Find the best crop</h2>
+            <form method="POST">
+                <label for="city">City or area</label>
+                <input id="city" type="text" name="city" placeholder="e.g. Meerut" value="{{ form.get('city', '') }}" required>
+
+                <p class="hint">Soil values are optional. Leave a field empty to use the dataset average.</p>
+                <div class="grid">
+                    <div>
+                        <label for="N">Nitrogen (N)</label>
+                        <input id="N" type="number" step="any" name="N" placeholder="50" value="{{ form.get('N', '') }}">
+                    </div>
+                    <div>
+                        <label for="P">Phosphorus (P)</label>
+                        <input id="P" type="number" step="any" name="P" placeholder="53" value="{{ form.get('P', '') }}">
+                    </div>
+                    <div>
+                        <label for="K">Potassium (K)</label>
+                        <input id="K" type="number" step="any" name="K" placeholder="48" value="{{ form.get('K', '') }}">
+                    </div>
+                    <div>
+                        <label for="ph">Soil pH</label>
+                        <input id="ph" type="number" step="any" name="ph" placeholder="6.5" value="{{ form.get('ph', '') }}">
+                    </div>
+                </div>
+                <button type="submit">Get recommendation</button>
+            </form>
+        </div>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        {% if result %}
+        <div class="card">
+            <h2>Recommended crop</h2>
+            <div class="result-crop">{{ result.crop }}</div>
+            <div class="result-sub">{{ result.confidence }}% confidence &middot; {{ result.weather.place }}</div>
+
+            {% for crop, p in result.top3 %}
+            <div class="bar-row">
+                <div class="bar-label"><span>{{ crop }}</span><span>{{ p }}%</span></div>
+                <div class="bar"><span style="width: {{ p }}%"></span></div>
+            </div>
+            {% endfor %}
+
+            <div class="chips">
+                <span class="chip">Temperature: {{ result.weather.temperature }} &deg;C</span>
+                <span class="chip">Humidity: {{ result.weather.humidity }}%</span>
+                <span class="chip">Rainfall: {{ result.weather.rainfall }} mm/month</span>
+                <span class="chip">N: {{ result.soil.N }}</span>
+                <span class="chip">P: {{ result.soil.P }}</span>
+                <span class="chip">K: {{ result.soil.K }}</span>
+                <span class="chip">pH: {{ result.soil.ph }}</span>
+            </div>
+
+            {% if result.defaults_used %}
+            <p class="note">Average values were used for: {{ result.defaults_used | join(", ") }}. Enter your soil test values for a more accurate result.</p>
+            {% endif %}
+            <p class="note">Temperature and humidity are current readings. Rainfall is the monthly average over the last 12 months.</p>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <h2>Recent predictions</h2>
+            {% if history %}
+            <div class="table-wrap">
+                <table>
+                    <tr><th>Location</th><th>Crop</th><th>Confidence</th><th>Time</th></tr>
+                    {% for h in history %}
+                    <tr>
+                        <td>{{ h["city"] }}</td>
+                        <td class="crop">{{ h["crop"] }}</td>
+                        <td>{{ h["confidence"] }}%</td>
+                        <td>{{ h["time"] }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            </div>
+            {% else %}
+            <p class="note">No predictions yet. Your searches will appear here.</p>
+            {% endif %}
+        </div>
+    </main>
+
+    <footer>
+        {% if metrics %}Model: {{ metrics.model }} &middot; Test accuracy: {{ metrics.test_accuracy }}%<br>{% endif %}
+        Weather data by Open-Meteo &middot; Dataset: Crop Recommendation (Kaggle)
+    </footer>
+</body>
+</html>

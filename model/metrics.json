@@ -1,0 +1,9 @@
+{
+  "model": "Random Forest",
+  "test_accuracy": 99.55,
+  "cv_scores": {
+    "Decision Tree": 98.52,
+    "KNN": 96.59,
+    "Random Forest": 99.32
+  }
+}
